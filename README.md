@@ -2,46 +2,34 @@
 
 <p align="center">
 	<img src="https://img.shields.io/badge/Swift-5.0-green.svg?style=flat" alt="Swift Version" />
-	<img src="https://img.shields.io/github/workflow/status/fxm90/LightweightObservable/Continuous%20Integration" alt="CI Status" />
 	<img src="https://img.shields.io/codecov/c/github/fxm90/LightweightObservable.svg?style=flat" alt="Code Coverage" />
 	<img src="https://img.shields.io/cocoapods/v/LightweightObservable.svg?style=flat" alt="Version" />
 	<img src="https://img.shields.io/cocoapods/l/LightweightObservable.svg?style=flat" alt="License" />
 	<img src="https://img.shields.io/cocoapods/p/LightweightObservable.svg?style=flat" alt="Platform" />
 </p>
 
-## Features
+> [!WARNING]
+> **This repository is archived and no longer maintained.**\
+> Existing versions remain available via Swift Package Manager, Carthage and CocoaPods.
+> So current integrations keep working — but there will be no further updates or fixes.
 
-Lightweight Observable is a simple implementation of an observable sequence that you can subscribe to. The framework is designed to be minimal meanwhile convenient. The entire code is only ~100 lines (excluding comments). With Lightweight Observable you can easily set up UI-Bindings in an MVVM application, handle asynchronous network calls and a lot more.
+## Deprecation Notice
 
-##### Credits
-The code was heavily influenced by [roberthein/observable](https://github.com/roberthein/Observable). However I needed something that was syntactically closer to [RxSwift](https://github.com/ReactiveX/RxSwift), which is why I came up with this code, and for re-usability reasons afterwards moved it into a CocoaPod.
+When I wrote Lightweight Observable in 2019, there was no first-party way to observe values in Swift. That has changed: Apple now ships everything this library did, and more.
 
-##### Migration Guide
-If you want to update from version 1.x.x, please have a look at the [Lightweight Observable 2.0 Migration Guide
-](Documentation/Lightweight%20Observable%202.0%20Migration%20Guide.md)
+##### Recommended replacements
 
-### Example
-To run the example project, clone the repo, and open the workspace from the Example directory.
+- **iOS 13+:** [Combine](https://developer.apple.com/documentation/combine)
+- **iOS 17+:** [Observation](https://developer.apple.com/documentation/observation) (`@Observable`) for UI bindings in SwiftUI and UIKit
+- **Swift Concurrency:** [`AsyncStream`](https://developer.apple.com/documentation/swift/asyncstream) for producing values over time
 
-### Requirements
-- Swift 5.5
-- Xcode 13.2+
-- iOS 9.0+
+##### Migrating to Combine
 
-### Projects targeting iOS >= 13.0
-In case your minimum required version is greater equal iOS 13.0, I recommend using [Combine](https://developer.apple.com/documentation/combine) instead of adding `Lightweight Observable` as a dependency. 
-
-If you rely on having a current and previous value in your subscription closure, please have a look at this extension: [Combine+Pairwise.swift](https://gist.github.com/fxm90/be62335d987016c84d2f8b3731197c98).
-
-#### Update: Since version `2.2` an `Observable` instance conforms to the [`Publisher`](https://developer.apple.com/documentation/combine/publisher) protocol from Swift's `Combine` 🎉 
-
-This makes transitioning from `LightweightObservable` to `Combine` a lot easier, as you can use features from `Combine` without having to change the underlying `Observable` to a `Publisher`. 
-
-Example Code for using `Combine` functions on an instance of `PublishSubject`:
+Since version `2.2`, every `Observable` conforms to Combine's [`Publisher`](https://developer.apple.com/documentation/combine/publisher) protocol, so you can migrate one call site at a time instead of all at once:
 
 ```swift
 var subscriptions = Set<AnyCancellable>()
-            
+
 let publishSubject = PublishSubject<Int>()
 publishSubject
     .map { $0 * 2 }
@@ -55,13 +43,24 @@ publishSubject.update(3) // Prints "6"
 
 **Cheatsheet**
 
-| `LightweightObservable` | `Combine`             |
-| ----------------------- | --------------------- |
-| `PublishSubject`        | `PassthroughSubject`  |
-| `Variable`              | `CurrentValueSubject` |
+| Lightweight Observable              | Combine                          |
+| ----------------------------------- | -------------------------------- |
+| `Observable<T>`                     | `AnyPublisher<T, Never>`         |
+| `PublishSubject<T>`                 | `PassthroughSubject<T, Never>`   |
+| `Variable<T>`                       | `CurrentValueSubject<T, Never>`  |
+| `.update(_:)`                       | `.send(_:)`                      |
+| `.subscribe { value, oldValue in }` | `.sink { value in }` ¹           |
+| `.subscribe(filter:observer:)`      | `.filter { … }.sink { … }`       |
+| `.subscribeDistinct { … }`          | `.removeDuplicates().sink { … }` |
+| `.bind(to:on:)`                     | `.assign(to:on:)` ²              |
+| `Disposable`                        | `AnyCancellable`                 |
+| `DisposeBag`                        | `Set<AnyCancellable>`            |
+| `.disposed(by: &disposeBag)`        | `.store(in: &cancellables)`      |
 
+¹ If you rely on the previous value, have a look at [Combine+Pairwise.swift](https://gist.github.com/fxm90/be62335d987016c84d2f8b3731197c98).<br />
+² `assign(to:on:)` keeps a strong reference to the target object. To avoid a retain cycle when assigning to `self`, use `.sink { [weak self] in self?.property = $0 }` or `assign(to: &$publishedProperty)` instead.
 
-Furthermore, using the property [`values`](https://developer.apple.com/documentation/combine/publisher/values-1dm9r) of a `Combine.Publisher`, you can use an `Observable` in an asynchronous sequence:
+Using the property [`values`](https://developer.apple.com/documentation/combine/publisher/values-1dm9r) of a `Combine.Publisher`, you can also consume an `Observable` as an asynchronous sequence:
 
 ```swift
 for await value in observable.values {
@@ -69,9 +68,37 @@ for await value in observable.values {
 }
 ```
 
+Thank you to everyone who starred, forked, reported issues and contributed over the years! 🙏
+
+---
+
+## Features
+
+Lightweight Observable is a simple implementation of an observable sequence that you can subscribe to. The framework is designed to be minimal meanwhile convenient. The entire code is only ~100 lines (excluding comments). With Lightweight Observable you can easily set up UI-Bindings in an MVVM application, handle asynchronous network calls and a lot more.
+
+##### Credits
+
+The code was heavily influenced by [roberthein/observable](https://github.com/roberthein/Observable). However I needed something that was syntactically closer to [RxSwift](https://github.com/ReactiveX/RxSwift), which is why I came up with this code, and for re-usability reasons afterwards moved it into a CocoaPod.
+
+##### Migration Guide
+
+If you want to update from version 1.x.x, please have a look at the [Lightweight Observable 2.0 Migration Guide
+](Documentation/Lightweight%20Observable%202.0%20Migration%20Guide.md)
+
+### Example
+
+To run the example project, clone the repo, and open the workspace from the Example directory.
+
+### Requirements
+
+- Swift 5.5
+- Xcode 13.2+
+- iOS 9.0+
 
 ### Integration
+
 ##### CocoaPods
+
 [CocoaPods](https://cocoapods.org) is a dependency manager for Cocoa projects. For usage and installation instructions, visit their website. To integrate Lightweight Observable into your Xcode project using CocoaPods, specify it in your `Podfile`:
 
 ```ruby
@@ -79,15 +106,17 @@ pod 'LightweightObservable', '~> 2.0'
 ```
 
 ##### Carthage
+
 [Carthage](https://github.com/Carthage/Carthage) is a decentralized dependency manager that builds your dependencies and provides you with binary frameworks. To integrate Lightweight Observable into your Xcode project using Carthage, specify it in your `Cartfile`:
 
 ```ogdl
 github "fxm90/LightweightObservable" ~> 2.0
 ```
+
 Run carthage update to build the framework and drag the built `LightweightObservable.framework` into your Xcode project.
 
-
 ##### Swift Package Manager
+
 The [Swift Package Manager](https://swift.org/package-manager/) is a tool for automating the distribution of Swift code and is integrated into the `swift` compiler. It is in early development, but Lightweight Observable does support its use on supported platforms.
 
 Once you have your Swift package set up, adding Lightweight Observable as a dependency is as easy as adding it to the `dependencies` value of your `Package.swift`.
@@ -98,15 +127,16 @@ dependencies: [
 ]
 ```
 
-
 ### How to use
+
 The framework provides three classes `Observable`, `PublishSubject` and `Variable`:
 
- - `Observable`: An observable sequence that you can subscribe to, but not change the underlying value (immutable). This is useful to avoid side-effects on an internal API.
- - `PublishSubject`: Subclass of `Observable` that starts empty and only emits new elements to subscribers (mutable).
- - `Variable`: Subclass of `Observable` that starts with an initial value and replays it or the latest element to new subscribers (mutable).
+- `Observable`: An observable sequence that you can subscribe to, but not change the underlying value (immutable). This is useful to avoid side-effects on an internal API.
+- `PublishSubject`: Subclass of `Observable` that starts empty and only emits new elements to subscribers (mutable).
+- `Variable`: Subclass of `Observable` that starts with an initial value and replays it or the latest element to new subscribers (mutable).
 
 #### – Create and update a `PublishSubject`
+
 A `PublishSubject` starts empty and only emits new elements to subscribers.
 
 ```swift
@@ -118,6 +148,7 @@ userLocationSubject.update(receivedUserLocation)
 ```
 
 #### – Create and update a `Variable`
+
 A `Variable` starts with an initial value and replays it or the latest element to new subscribers.
 
 ```swift
@@ -131,6 +162,7 @@ formattedTimeSubject.update("4:21 PM")
 ```
 
 #### – Create an `Observable`
+
 Initializing an observable directly is not possible, as this would lead to a sequence that will never change. Instead you need to cast a `PublishSubject` or a `Variable` to an Observable.
 
 ```swift
@@ -138,17 +170,20 @@ var formattedTime: Observable<String> {
     formattedTimeSubject
 }
 ```
+
 ```swift
 lazy var formattedTime: Observable<String> = formattedTimeSubject
 ```
 
 #### – Subscribe to changes
+
 A subscriber will be informed at different times, depending on the subclass of the corresponding observable:
 
- - `PublishSubject`: Starts empty and only emits new elements to subscribers.
- - `Variable`: Starts with an initial value and replays it or the latest element to new subscribers.
+- `PublishSubject`: Starts empty and only emits new elements to subscribers.
+- `Variable`: Starts with an initial value and replays it or the latest element to new subscribers.
 
 ##### – Closure based subscription
+
 **Declaration**
 
 ```swift
@@ -168,6 +203,7 @@ Please notice that the old value (`oldFormattedTime`) is an optional of the unde
 **Important:** To avoid retain cycles and/or crashes, **always** use `[weak self]` when an instance of `self` is needed by an observer.
 
 ##### - KeyPath based subscription
+
 **Declaration**
 
 ```swift
@@ -241,6 +277,7 @@ formattedDate
 A `DisposeBag` is exactly what it says it is, a bag (or array) of disposables.
 
 #### – Observing `Equatable` values
+
 If you create an Observable which underlying type conforms to `Equatable` you can subscribe to changes using a specific filter. Therefore this pod contains the method:
 
 ```swift
@@ -260,6 +297,7 @@ extension Observable where T: Equatable {}
 ```
 
 #### – Getting the current value synchronously
+
 You can get the current value of the `Observable` by accessing the property `value`. However it is always better to subscribe to a given observable! This **shortcut** should only be used during **testing**.
 
 ```swift
@@ -267,6 +305,7 @@ XCTAssertEqual(viewModel.formattedTime.value, "4:20")
 ```
 
 ### Sample code
+
 Using the given approach, your view-model could look like this:
 
 ```swift
@@ -324,15 +363,15 @@ final class ViewController: UIViewController {
             .disposed(by: &disposeBag)
     }
 ```
+
 Feel free to check out the example application as well for a better understanding of this approach 🙂
 
-
 ### Author
+
 Felix Mau (me(@)felix.hamburg)
 
-
 ### License
-LightweightObservable is available under the MIT license. See the LICENSE file for more info.
 
+LightweightObservable is available under the MIT license. See the LICENSE file for more info.
 
 [header]: Assets/header.png
