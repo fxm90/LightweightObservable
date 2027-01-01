@@ -1,4 +1,7 @@
-![Header][header]
+<picture>
+	<source media="(prefers-color-scheme: dark)" srcset="Assets/header-dark.png" />
+	<img src="Assets/header.png" alt="Lightweight Observable" />
+</picture>
 
 <p align="center">
 	<img src="https://img.shields.io/badge/Swift-5.0-green.svg?style=flat" alt="Swift Version" />
@@ -333,6 +336,3 @@ Felix Mau (me(@)felix.hamburg)
 
 ### License
 LightweightObservable is available under the MIT license. See the LICENSE file for more info.
-
-
-[header]: Assets/header.png
